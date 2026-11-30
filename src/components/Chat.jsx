@@ -151,7 +151,7 @@ function ChatWindow({
       );
     } finally {
       event.target.value = "";
-    };
+    }
   };
 
   const handleSend = async () => {
