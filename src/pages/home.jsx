@@ -19,11 +19,11 @@ import ProfileAvatar from "../components/ProfileAvatar";
 
 function extractList(response, keys) {
   if (Array.isArray(response)) return response;
-  if (!response || typeof response !== "object") return [];
+  if (!response || typeof response !== "object") return null;
   for (const key of keys) {
     if (Array.isArray(response[key])) return response[key];
   }
-  return extractList(response.data, keys);
+  return response.data === undefined ? null : extractList(response.data, keys);
 }
 
 function getUserId(user) {
@@ -67,7 +67,11 @@ function Home() {
     let active = true;
     getBlogPosts()
       .then((response) => {
-        if (active) setPosts(extractList(response, ["posts", "blogs", "items"]));
+        const postList = extractList(response, ["posts", "blogs", "items"]);
+        if (!postList) {
+          throw new Error("Posts response did not include a posts list.");
+        }
+        if (active) setPosts(postList);
       })
       .catch((error) => {
         if (active) {
@@ -88,7 +92,11 @@ function Home() {
     let active = true;
     fetchAllUsers()
       .then((response) => {
-        if (active) setUsers(extractList(response, ["users", "items"]));
+        const userList = extractList(response, ["users", "items"]);
+        if (!userList) {
+          throw new Error("Researchers response did not include a users list.");
+        }
+        if (active) setUsers(userList);
       })
       .catch((error) => {
         if (active) {
