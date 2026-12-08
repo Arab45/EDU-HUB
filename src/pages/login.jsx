@@ -58,14 +58,14 @@ function Login() {
         throw new Error(loginResult.message || "Invalid email or password.");
       }
       // Require a user ID because the profile page needs it to load the account profile.
-      if (typeof loginResult?.tokens?.userId !== "string" || !loginResult.tokens.userId) {
+      if (typeof loginResult?.user?.userId !== "string" || !loginResult.user.userId) {
         throw new Error("Login response did not include a userId.");
       }
       // Save the current user's ID in Redux so other pages can use it.
-      dispatch(profileUserIdSet(loginResult.tokens.userId));
+      dispatch(profileUserIdSet(loginResult.user.userId));
       try {
         // Keep only the non-secret user ID across a page refresh.
-        saveUserId(loginResult.tokens.userId);
+        saveUserId(loginResult.user.userId);
       } catch {
         console.warn("Could not save the user ID for profile loading after refresh.");
       }

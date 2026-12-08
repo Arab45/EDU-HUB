@@ -1,10 +1,13 @@
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_BASE_URL;
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_BASE_URL;
 const USER_ID_STORAGE_KEY = "researchhub-user-id";
 
 if (!BASE_URL) {
-  throw new Error("VITE_BASE_URL is missing. Set it in the Vite environment file.");
+  throw new Error(
+    "Set VITE_API_BASE_URL or VITE_BASE_URL in the Vite environment file."
+  );
 }
 
 const api = axios.create({
@@ -15,14 +18,43 @@ const api = axios.create({
   },
 });
 
+let refreshPromise = null;
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const isLoginRequest = error.config?.url?.includes("/auth/login");
-    if (error.response?.status === 401 && !isLoginRequest) {
-      window.dispatchEvent(new Event("auth:unauthorized"));
+  async (error) => {
+    const request = error.config;
+    const requestUrl = request?.url ?? "";
+    const isLoginRequest = requestUrl.includes("/auth/login");
+    const isRefreshRequest = requestUrl.includes("/auth/refresh");
+
+    if (error.response?.status !== 401 || isLoginRequest || isRefreshRequest) {
+      if (error.response?.status === 401 && !isLoginRequest && !isRefreshRequest) {
+        window.dispatchEvent(new Event("auth:unauthorized"));
+      }
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+
+    if (!request || request._retry) {
+      window.dispatchEvent(new Event("auth:unauthorized"));
+      return Promise.reject(error);
+    }
+
+    request._retry = true;
+    try {
+      if (!refreshPromise) {
+        refreshPromise = api
+          .post("/auth/refresh")
+          .finally(() => {
+            refreshPromise = null;
+          });
+      }
+      await refreshPromise;
+      return api.request(request);
+    } catch (refreshError) {
+      window.dispatchEvent(new Event("auth:unauthorized"));
+      return Promise.reject(refreshError);
+    }
   }
 );
 
