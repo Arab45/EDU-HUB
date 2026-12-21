@@ -1,14 +1,7 @@
 import axios from "axios";
 
-const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_BASE_URL;
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
 const USER_ID_STORAGE_KEY = "researchhub-user-id";
-
-if (!BASE_URL) {
-  throw new Error(
-    "Set VITE_API_BASE_URL or VITE_BASE_URL in the Vite environment file."
-  );
-}
 
 const api = axios.create({
   baseURL: BASE_URL,

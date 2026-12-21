@@ -17,13 +17,20 @@ import { getProfilePictureUrl } from "../utils/profilePicture";
 import LoadingState from "../components/LoadingState";
 import ProfileAvatar from "../components/ProfileAvatar";
 
+const LIST_KEYS = ["items", "results", "records", "docs"];
+const RESPONSE_WRAPPER_KEYS = ["data", "result", "payload"];
+
 function extractList(response, keys) {
   if (Array.isArray(response)) return response;
   if (!response || typeof response !== "object") return null;
-  for (const key of keys) {
+  for (const key of [...keys, ...LIST_KEYS]) {
     if (Array.isArray(response[key])) return response[key];
   }
-  return response.data === undefined ? null : extractList(response.data, keys);
+  for (const key of [...keys, ...RESPONSE_WRAPPER_KEYS]) {
+    const list = extractList(response[key], keys);
+    if (list !== null) return list;
+  }
+  return null;
 }
 
 function getUserId(user) {
@@ -67,8 +74,13 @@ function Home() {
     let active = true;
     getBlogPosts()
       .then((response) => {
-        const postList = extractList(response, ["posts", "blogs", "items"]);
-        if (!postList) {
+        const postList = extractList(response, [
+          "posts",
+          "blogs",
+          "blogPosts",
+          "postList",
+        ]);
+        if (postList === null) {
           throw new Error("Posts response did not include a posts list.");
         }
         if (active) setPosts(postList);
