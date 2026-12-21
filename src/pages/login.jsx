@@ -94,7 +94,7 @@ function Login() {
   return (
     <AuthShell>
       <p className="mb-6 text-center font-serif text-2xl font-bold text-slate-900">
-        Login
+        Login!
       </p>
 
       <form onSubmit={handleLogin}>
